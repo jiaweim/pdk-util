@@ -1,7 +1,9 @@
 package pdk.util;
 
+import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -9,7 +11,7 @@ import java.util.Objects;
  * A lightweight task information holder for background operations
  * <p>
  * This class provides observable properties commonly required by long-running
- * tasks, including title, message, progress, result value, exception, and
+ * tasks, including title, message, progress, result, exception, and
  * lifecycle state.
  * <p>
  * The task lifecycle is represented by {@link State}:
@@ -33,10 +35,22 @@ import java.util.Objects;
  * with one of {@link #succeed(Object)}, {@link #fail(Throwable)}, or
  * {@link #cancel()}.
  *
- * <b>Threading note:</b> Property change listeners are called synchronously
- * on the thread that invokes the update methods. If you need to update UI
- * components, wrap the listener code with {@code SwingUtilities.invokeLater()}
- * or equivalent.
+ * <b>Threading:</b>
+ * <p>
+ * This class supports a single-writer, multiple-reader access pattern.
+ * Task properties are expected to be updated by the task execution thread
+ * and may be read concurrently by other threads.
+ * <p>
+ * Concurrent property updates from multiple threads are not supported.
+ * Lifecycle methods are synchronized and may be called from different
+ * threads. In particular, {@link #cancel()} may be called from another
+ * thread.
+ *
+ * <p>
+ * Property change listeners are invoked synchronously on the thread
+ * that performs the update. Listeners should dispatch UI updates to
+ * the appropriate UI thread, for example, using
+ * {@code Platform.runLater()} in JavaFX.
  *
  * <p>
  * <b>Typical usage in a background thread:</b>
@@ -59,24 +73,17 @@ import java.util.Objects;
  *
  * @param <V> the result type produced by this task
  * @author Jiawei Mao
- * @version 2.1.0
+ * @version 2.2.0
  * @since 21 Jun 2024
  */
 public class InfoTask<V> {
 
-    //<editor-fold desc="Property names">
     private static final String TITLE = "title";
     private static final String MESSAGE = "message";
     private static final String PROGRESS = "progress";
     private static final String VALUE = "value";
     private static final String EXCEPTION = "exception";
     private static final String STATE = "state";
-    //</editor-fold>
-
-    private static final List<String> PROPERTY_NAMES =
-            List.of(
-                    TITLE, MESSAGE, PROGRESS, VALUE, EXCEPTION, STATE
-            );
 
     public enum State {
 
@@ -111,7 +118,7 @@ public class InfoTask<V> {
         FAILED,
 
         /**
-         * The task was cancelled before normal completion.
+         * The task was canceled before normal completion.
          * <p>
          * Cancellation is requested through {@link InfoTask#cancel()}.
          */
@@ -133,6 +140,30 @@ public class InfoTask<V> {
     private volatile State state_ = State.READY;
 
     private final PropertyChangeSupport pcs_ = new PropertyChangeSupport(this);
+
+    /*
+     * Creates a property change event if the property value has changed.
+     */
+    private void addEvent(List<PropertyChangeEvent> events,
+            String property,
+            Object oldValue,
+            Object newValue) {
+
+        if (!Objects.equals(oldValue, newValue)) {
+            events.add(new PropertyChangeEvent(this, property, oldValue, newValue));
+        }
+    }
+
+    /*
+     * Dispatches property change events.
+     *
+     * This method must be called outside synchronized lifecycle sections.
+     */
+    private void firePropertyChanges(List<PropertyChangeEvent> events) {
+        for (PropertyChangeEvent event : events) {
+            pcs_.firePropertyChange(event);
+        }
+    }
 
     /**
      * Registers a general property change listener that will be notified
@@ -164,33 +195,12 @@ public class InfoTask<V> {
     }
 
     /**
-     * Updates the task state and notifies registered listeners.
-     *
-     * @param state the new task state
-     */
-    private void updateState(State state) {
-        State oldState = this.state_;
-        if (oldState == state) {
-            return;
-        }
-
-        this.state_ = state;
-        pcs_.firePropertyChange(STATE, oldState, state);
-    }
-
-    /**
      * Registers a {@link PropertyChangeListener} that will be notified when the
      * {@code state} property changes.
      *
-     * <p>
-     * The listener receives {@link java.beans.PropertyChangeEvent} instances where
-     * the old and new values are {@link State} objects representing the previous
-     * and current lifecycle states of this task.
-     *
      * @param listener the listener to add
      */
-    public final void addStateListener(
-            PropertyChangeListener listener) {
+    public final void addStateListener(PropertyChangeListener listener) {
         pcs_.addPropertyChangeListener(STATE, listener);
     }
 
@@ -203,8 +213,7 @@ public class InfoTask<V> {
      *
      * @param listener the listener to remove
      */
-    public final void removeStateListener(
-            PropertyChangeListener listener) {
+    public final void removeStateListener(PropertyChangeListener listener) {
         pcs_.removePropertyChangeListener(STATE, listener);
     }
 
@@ -217,11 +226,20 @@ public class InfoTask<V> {
      *
      * @throws IllegalStateException if this task has already been started
      */
-    public final synchronized void start() {
-        if (state_ != State.READY) {
-            throw new IllegalStateException("Task already started");
+    public final void start() {
+        PropertyChangeEvent event;
+        synchronized (this) {
+            if (state_ != State.READY) {
+                throw new IllegalStateException("Task already started");
+            }
+
+            State oldState = state_;
+            state_ = State.RUNNING;
+
+            event = new PropertyChangeEvent(this, STATE, oldState, state_);
         }
-        updateState(State.RUNNING);
+
+        pcs_.firePropertyChange(event);
     }
 
     /**
@@ -249,10 +267,6 @@ public class InfoTask<V> {
 
     /**
      * Updates the title without notifying registered listeners.
-     *
-     * <p>
-     * This method should be used only when event notification is intentionally
-     * suppressed.
      *
      * @param title the new title
      */
@@ -332,10 +346,9 @@ public class InfoTask<V> {
     /**
      * Indicates the current progress of this task in terms of percent complete.
      * <p>
-     * A value between zero and one indicates progress toward completion. A value
-     * of -1 means that the current progress cannot be determined (that is, it is
-     * indeterminate). This property may or may not change from its default value
-     * of -1 depending on the specific task implementation.
+     * A value between zero and one indicates progress toward completion.
+     * A value of -1 means that the current progress cannot be determined (that is, it is
+     * indeterminate).
      *
      * @return the current progress
      */
@@ -354,7 +367,7 @@ public class InfoTask<V> {
         if (Double.isNaN(progress) || progress < -1 || progress > 1) {
             throw new IllegalArgumentException("Progress must be in range [-1,1]");
         }
-        if (Double.compare(this.progress_, progress) == 0) {
+        if (progress_ == progress) {
             return;
         }
         double oldProgress = this.progress_;
@@ -420,12 +433,20 @@ public class InfoTask<V> {
      * @return {@code true} if the task was successfully cancelled;
      * {@code false} if the task was not in {@link State#RUNNING}.
      */
-    public final synchronized boolean cancel() {
-        if (state_ != State.RUNNING) {
-            return false;
+    public final boolean cancel() {
+        PropertyChangeEvent event;
+        synchronized (this) {
+            if (state_ != State.RUNNING) {
+                return false;
+            }
+
+            State oldState = state_;
+            state_ = State.CANCELLED;
+            event = new PropertyChangeEvent(this, STATE, oldState, state_);
         }
 
-        updateState(State.CANCELLED);
+        pcs_.firePropertyChange(event);
+
         return true;
     }
 
@@ -433,7 +454,7 @@ public class InfoTask<V> {
      * Returns whether this task has entered the {@link State#CANCELLED}
      * state.
      *
-     * @return {@code true} if this task was cancelled
+     * @return {@code true} if this task was canceled
      */
     public final boolean isCancelled() {
         return state_ == State.CANCELLED;
@@ -475,12 +496,25 @@ public class InfoTask<V> {
      * @param throwable the exception that caused the failure
      * @throws IllegalStateException if the task is not running
      */
-    public final synchronized void fail(Throwable throwable) {
-        if (state_ != State.RUNNING) {
-            throw new IllegalStateException("Task is not running");
+    public final void fail(Throwable throwable) {
+        List<PropertyChangeEvent> events = new ArrayList<>(2);
+
+        synchronized (this) {
+            if (state_ != State.RUNNING) {
+                throw new IllegalStateException("Task is not running");
+            }
+
+            Throwable oldException = exception_;
+            State oldState = state_;
+
+            exception_ = throwable;
+            state_ = State.FAILED;
+
+            addEvent(events, EXCEPTION, oldException, exception_);
+            addEvent(events, STATE, oldState, state_);
         }
-        updateException(throwable);
-        updateState(State.FAILED);
+
+        firePropertyChanges(events);
     }
 
     /**
@@ -545,14 +579,34 @@ public class InfoTask<V> {
      * @param value the final result value
      * @throws IllegalStateException if the task is not running
      */
-    public final synchronized void succeed(V value) {
-        if (state_ != State.RUNNING) {
-            throw new IllegalStateException("Task is not running");
+    public final void succeed(V value) {
+        List<PropertyChangeEvent> events = new ArrayList<>(3);
+
+        synchronized (this) {
+            if (state_ != State.RUNNING) {
+                throw new IllegalStateException("Task is not running");
+            }
+
+            V oldValue = value_;
+            double oldProgress = progress_;
+            State oldState = state_;
+
+            value_ = value;
+            progress_ = 1.0;
+            state_ = State.SUCCEEDED;
+
+            addEvent(events, VALUE, oldValue, value_);
+
+            // Use primitive comparison for progress.
+            // NaN is not allowed, so this also treats +0.0 and -0.0 equally.
+            if (oldProgress != progress_) {
+                events.add(new PropertyChangeEvent(this, PROGRESS, oldProgress, progress_));
+            }
+
+            addEvent(events, STATE, oldState, state_);
         }
 
-        updateValue(value);
-        updateProgress(1.0);
-        updateState(State.SUCCEEDED);
+        firePropertyChanges(events);
     }
 
     /**
@@ -560,12 +614,14 @@ public class InfoTask<V> {
      *
      * <p>
      * This method is intended for tasks whose completion does not produce
-     * a meaningful result. It changes the state from {@link State#RUNNING}
+     * a meaningful result.
+     * <p>
+     * It changes the state from {@link State#RUNNING}
      * to {@link State#SUCCEEDED} and sets progress to {@code 1.0}.
      *
      * @throws IllegalStateException if the task is not running
      */
-    public final synchronized void succeed() {
+    public final void succeed() {
         succeed(null);
     }
 
@@ -606,16 +662,31 @@ public class InfoTask<V> {
      * <p>
      * This method is intended for reusable task instances.
      */
-    public final synchronized void reset() {
-        if (state_ == State.RUNNING) {
-            throw new IllegalStateException("Cannot reset running task");
+    public final void reset() {
+        List<PropertyChangeEvent> events = new ArrayList<>(6);
+
+        synchronized (this) {
+            if (state_ == State.RUNNING) {
+                throw new IllegalStateException(
+                        "Cannot reset running task");
+            }
+
+            addEvent(events, TITLE, title_, null);
+            addEvent(events, MESSAGE, message_, null);
+            addEvent(events, PROGRESS, progress_, -1.0);
+            addEvent(events, EXCEPTION, exception_, null);
+            addEvent(events, VALUE, value_, null);
+            addEvent(events, STATE, state_, State.READY);
+
+            title_ = null;
+            message_ = null;
+            progress_ = -1.0;
+            exception_ = null;
+            value_ = null;
+            state_ = State.READY;
         }
-        updateTitle(null);
-        updateMessage(null);
-        updateProgress(-1);
-        updateException(null);
-        updateValue(null);
-        updateState(State.READY);
+
+        firePropertyChanges(events);
     }
 
     /**
@@ -644,16 +715,9 @@ public class InfoTask<V> {
      * or when the owning component is disposed) to prevent memory leaks.
      */
     public final void clearListeners() {
-        // 1. 移除所有无属性名的通用监听器
-        for (PropertyChangeListener l : pcs_.getPropertyChangeListeners()) {
-            pcs_.removePropertyChangeListener(l);
-        }
-        // 2. 移除所有注册在特定属性上的监听器
-        //    属性名与类中常量保持一致
-        for (String prop : PROPERTY_NAMES) {
-            for (PropertyChangeListener l : pcs_.getPropertyChangeListeners(prop)) {
-                pcs_.removePropertyChangeListener(prop, l);
-            }
+        for (PropertyChangeListener listener :
+                pcs_.getPropertyChangeListeners()) {
+            pcs_.removePropertyChangeListener(listener);
         }
     }
 }

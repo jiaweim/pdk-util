@@ -14,7 +14,6 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.geom.Ellipse2D;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
@@ -84,7 +83,7 @@ public class LinearSVMPlot extends ApplicationFrame {
         classes.addSeries(positive);
 
         ScatterChart chart = new ScatterChart(classes, "Feature 1", "Feature 2");
-        chart.title("Linear SVM");
+        chart.setTitle("Linear SVM");
         chart.setOrientation(PlotOrientation.VERTICAL);
 
         chart.withPlotBackgroundPaint(Color.WHITE)

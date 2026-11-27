@@ -3,157 +3,143 @@ package pdk.util.io;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static java.util.Objects.requireNonNull;
 
 /**
- * This class provides a specific FilterInputStream that can be monitored for progress.
- * It is expected to be a bit slower than a regular InputStream, albeit not very much
- * (typical difference compared with only regular FileInputStream for reading a file of appr. 20MB with
- * a wrapped BufferedReader is undetectable).
+ * An InputStream that tracks the number of bytes read.
  *
  * @author Jiawei Mao
  * @version 1.0.0
  * @since 21 Jun 2024, 4:47 PM
  */
-public class ProgressInputStream extends FilterInputStream implements AutoCloseable {
+public class ProgressInputStream extends FilterInputStream {
 
     /**
-     * The total length to be read from the specified InputStream.
+     * Total number of bytes read or skipped.
      */
-    private int iMaximum;
+    private long bytesRead;
     /**
-     * This variable holds the remainder in the InputStream.
+     * Total size of the input stream, or -1 if unknown.
      */
-    private int iRemainder;
+    private final long maximum;
     /**
-     * This variable reports on whether the maximum read size has been
-     * set through a parameter by the constructor caller.
+     * Number of bytes read when mark() was called.
      */
-    private boolean iMaxSet;
-    /**
-     * When this boolean is set, the continuous cache is bypassed.
-     */
-    private final boolean iBypassCache;
+    private long mark = -1;
 
     /**
-     * A MonitorableInputStream can only be constructed around an existing
-     * InputStream. This InputStream will be the one monitored.
+     * Creates a progress-monitoring input stream with unknown size.
      *
-     * @param aIn InputStream to monitor.
-     * @throws IOException when something is wrong with the InpuStream.
+     * @param in the input stream to monitor
      */
-    public ProgressInputStream(InputStream aIn) throws IOException {
-        this(aIn, false);
+    public ProgressInputStream(InputStream in) {
+        this(in, -1);
     }
 
     /**
-     * A MonitorableInputStream can only be constructed around an existing
-     * InputStream. This InputStream will be the one monitored. This constructor
-     * allows the setting of the maximum readsize. It is useful when monitoring
-     * certain files, which cannot report on the available bytes.
+     * Creates a progress-monitoring input stream.
      *
-     * @param aIn      InputStream to monitor.
-     * @param aMaximum int with the maximum number of bytes that can be read.
-     * @throws IOException when something is wrong with the InpuStream.
+     * @param in      the input stream to monitor
+     * @param maximum total size of the input stream, or -1 if unknown
      */
-    public ProgressInputStream(InputStream aIn, int aMaximum) throws IOException {
-        this(aIn, false);
-        this.iMaximum = aMaximum;
-        iMaxSet = true;
-    }
+    public ProgressInputStream(InputStream in, long maximum) {
+        super(requireNonNull(in, "InputStream must not be null"));
 
-    /**
-     * A MonitorableInputStream can only be constructed around an existing
-     * InputStream. This InputStream will be the one monitored. This constructor
-     * can instruct the instance to bypass the progress cache and update the
-     * information directly. This is useful when monitoring read progress in
-     * zipfiles, which cannot report on the available bytes, and whose
-     * underlying streams are masked by a PushBackInputStream.
-     *
-     * @param aIn          InputStream to monitor.
-     * @param aBypassCache boolean that indicates whether the cache should be bypassed.
-     * @throws IOException when something is wrong with the InpuStream.
-     */
-    public ProgressInputStream(InputStream aIn, boolean aBypassCache) throws IOException {
-        super(aIn);
-        iMaximum = available();
-        iRemainder = iMaximum;
-        iMaxSet = false;
-        iBypassCache = aBypassCache;
-    }
-
-    public int getMaximum() {
-        return this.iMaximum;
-    }
-
-    /**
-     * This method returns the progress (as measured by taking the value of iMaximum, minus the
-     * current available bytes as reported by the underlying InputStream - variable iRemainder).
-     *
-     * @return int with the progress.
-     */
-    public int getProgress() {
-        int result;
-        if (iBypassCache) {
-            try {
-                result = this.iMaximum - available();
-            } catch (IOException ioe) {
-                throw new RuntimeException("Failure when monitoring real-time read progress!");
-            }
-        } else {
-            result = this.iMaximum - this.iRemainder;
+        if (maximum < -1) {
+            throw new IllegalArgumentException("Maximum must be -1 or non-negative");
         }
-        return result;
+
+        this.maximum = maximum;
     }
 
-    public int read(byte[] b) throws IOException {
-        int result = super.read(b);
-        if (iMaxSet) {
-            if (result >= 0) {
-                iRemainder -= result;
-            }
-        } else {
-            iRemainder = available();
+    /**
+     * Creates a progress-monitoring input stream from a file.
+     *
+     * @param file file path to the file to read.
+     */
+    public ProgressInputStream(Path file) throws IOException {
+        super(Files.newInputStream(requireNonNull(file)));
+        this.maximum = Files.size(file);
+    }
+
+    /**
+     * Returns the total size of the input stream.
+     *
+     * @return total size, or -1 if unknown
+     */
+    public long getMaximum() {
+        return maximum;
+    }
+
+    /**
+     * Returns the number of bytes read or skipped.
+     *
+     * @return number of bytes processed
+     */
+    public long getProgress() {
+        return bytesRead;
+    }
+
+    /**
+     * Returns the progress percentage.
+     *
+     * @return percentage, or {@link Double#NaN} if the total size is unknown
+     */
+    public double getProgressPercentage() {
+        if (maximum < 0) {
+            return Double.NaN;
         }
-        return result;
+
+        if (maximum == 0) {
+            return 100.0;
+        }
+
+        return (double) bytesRead / maximum * 100.0;
     }
 
+    @Override
     public int read() throws IOException {
-        int result = super.read();
-        if (iMaxSet) {
-            iRemainder--;
-        } else {
-            iRemainder = available();
+        int result = in.read();
+        if (result != -1) {
+            bytesRead++;
         }
         return result;
     }
 
+    @Override
     public int read(byte[] b, int off, int len) throws IOException {
-        int result = super.read(b, off, len);
-        if (iMaxSet) {
-            if (result >= 0) {
-                iRemainder -= result;
-            }
-        } else {
-            iRemainder = available();
+        int result = in.read(b, off, len);
+        if (result != -1) {
+            bytesRead += result;
         }
         return result;
     }
 
+    @Override
     public long skip(long n) throws IOException {
-        long result = super.skip(n);
-        if (iMaxSet) {
-            iRemainder -= (int) n;
-        } else {
-            iRemainder = available();
-        }
+        long result = in.skip(n);
+        bytesRead += result;
         return result;
     }
 
+    @Override
+    public synchronized void mark(int readlimit) {
+        in.mark(readlimit);
+        mark = bytesRead;
+    }
+
+    @Override
     public synchronized void reset() throws IOException {
-        super.reset();
-        if (!iMaxSet) {
-            iMaximum = available();
+        if (!in.markSupported()) {
+            throw new IOException("Mark not supported");
         }
-        iRemainder = iMaximum;
+        if (mark == -1) {
+            throw new IOException("Mark not set");
+        }
+        in.reset();
+        bytesRead = mark;
     }
 }
