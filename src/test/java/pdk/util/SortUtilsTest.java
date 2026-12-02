@@ -3,11 +3,17 @@ package pdk.util;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.random.RandomGenerator;
+import java.util.random.RandomGeneratorFactory;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -980,7 +986,6 @@ class SortUtilsTest {
         assertArrayEquals(new int[]{7, 11}, SortUtils.getBound(data, 3.0, 4.0));
         assertArrayEquals(new int[]{7, 11}, SortUtils.getBound(data, 3.0, 4.1));
         assertArrayEquals(new int[]{10, 11}, SortUtils.getBound(data, 4.0, 4.0));
-        System.out.println(Arrays.toString(SortUtils.getBound(data, 1.6, 1.8)));
     }
 
     @Test
@@ -1274,5 +1279,300 @@ class SortUtilsTest {
         }
     }
 
+    @Nested
+    @DisplayName("basic ordering")
+    class BasicOrdering {
 
+        @Test
+        @DisplayName("empty list returns empty array")
+        void emptyList() {
+            assertArrayEquals(new int[0],
+                    SortUtils.argsort(List.<Integer>of(), Integer::compare));
+        }
+
+        @Test
+        @DisplayName("single element returns [0]")
+        void singleElement() {
+            assertArrayEquals(new int[]{0},
+                    SortUtils.argsort(List.of(42), Integer::compare));
+        }
+
+        @Test
+        @DisplayName("already sorted list returns identity indices")
+        void alreadySorted() {
+            assertArrayEquals(new int[]{0, 1, 2, 3},
+                    SortUtils.argsort(List.of(1, 2, 3, 4), Integer::compare));
+        }
+
+        @Test
+        @DisplayName("reverse-sorted list returns reversed indices")
+        void reverseSorted() {
+            assertArrayEquals(new int[]{3, 2, 1, 0},
+                    SortUtils.argsort(List.of(4, 3, 2, 1), Integer::compare));
+        }
+
+        @Test
+        @DisplayName("random order sorts correctly")
+        void randomOrder() {
+            assertArrayEquals(new int[]{1, 3, 0, 4, 2},
+                    SortUtils.argsort(List.of(30, 10, 50, 20, 40), Integer::compare));
+        }
+    }
+
+
+    @Nested
+    @DisplayName("stability")
+    class Stability {
+
+        /**
+         * A pair whose equality is determined solely by its first field.
+         */
+        record Pair(int key, String tag) {
+        }
+
+        static final Comparator<Pair> BY_KEY = Comparator.comparingInt(Pair::key);
+
+        @Test
+        @DisplayName("equal elements preserve their original relative order")
+        void equalElementsKeepOrder() {
+            List<Pair> input = List.of(
+                    new Pair(2, "a"),
+                    new Pair(1, "x"),
+                    new Pair(2, "b"),
+                    new Pair(1, "y"),
+                    new Pair(2, "c")
+            );
+            int[] idx = SortUtils.argsort(input, BY_KEY);
+
+            // Sort by key, stable:
+            //   key=1: x(idx=1), y(idx=3)
+            //   key=2: a(idx=0), b(idx=2), c(idx=4)
+            assertArrayEquals(new int[]{1, 3, 0, 2, 4}, idx);
+        }
+
+        @Test
+        @DisplayName("all elements equal -> identity permutation")
+        void allEqual() {
+            List<Integer> input = List.of(7, 7, 7, 7);
+            assertArrayEquals(new int[]{0, 1, 2, 3},
+                    SortUtils.argsort(input, Integer::compare));
+        }
+
+        @Test
+        @DisplayName("stability holds for a large input with many duplicates")
+        void stabilityLarge() {
+            int n = 1000;
+            List<Pair> input = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) {
+                input.add(new Pair(i % 7, "t" + i));
+            }
+            int[] idx = SortUtils.argsort(input, BY_KEY);
+
+            // Within each key, tags must be in the same order as the input
+            for (int i = 1; i < idx.length; i++) {
+                Pair prev = input.get(idx[i - 1]);
+                Pair cur = input.get(idx[i]);
+                if (prev.key() == cur.key()) {
+                    int prevOriginalIndex = Integer.parseInt(prev.tag().substring(1));
+                    int curOriginalIndex = Integer.parseInt(cur.tag().substring(1));
+                    assertTrue(prevOriginalIndex < curOriginalIndex,
+                            "stability violated between "
+                                    + prev.tag() + " and " + cur.tag());
+                }
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("custom comparators")
+    class CustomComparators {
+
+        @Test
+        @DisplayName("descending order with reversed comparator")
+        void descending() {
+            List<Integer> input = List.of(3, 1, 4, 1, 5, 9, 2, 6);
+            int[] idx = SortUtils.argsort(input, Comparator.reverseOrder());
+            for (int i = 1; i < idx.length; i++) {
+                assertTrue(input.get(idx[i - 1]) >= input.get(idx[i]));
+            }
+        }
+
+        @Test
+        @DisplayName("string length then lexicographic")
+        void stringLengthThenLex() {
+            List<String> input = List.of("bbb", "a", "cc", "aa", "c");
+            int[] idx = SortUtils.argsort(input, Comparator
+                    .comparingInt(String::length)
+                    .thenComparing(Comparator.naturalOrder()));
+            // length 1: "a"(1), "c"(4)
+            // length 2: "aa"(3), "cc"(2)
+            // length 3: "bbb"(0)
+            assertArrayEquals(new int[]{1, 4, 3, 2, 0}, idx);
+        }
+
+        @Test
+        @DisplayName("parent-type comparator accepted via PECS")
+        void pecseSuper() {
+            List<Integer> input = List.of(3, 1, 2);
+            Comparator<Number> numberCmp =
+                    Comparator.comparingDouble(Number::doubleValue);
+            assertArrayEquals(new int[]{1, 2, 0}, SortUtils.argsort(input, numberCmp));
+        }
+
+        @Test
+        @DisplayName("null-tolerant comparator handles null elements")
+        void nullTolerantComparator() {
+            List<String> input = Arrays.asList("b", null, "a", null, "c");
+            Comparator<String> nullsFirst = Comparator.nullsFirst(String::compareTo);
+            int[] idx = SortUtils.argsort(input, nullsFirst);
+            // nulls first, then a, b, c
+            assertEquals(null, input.get(idx[0]));
+            assertEquals(null, input.get(idx[1]));
+            assertEquals("a", input.get(idx[2]));
+            assertEquals("b", input.get(idx[3]));
+            assertEquals("c", input.get(idx[4]));
+        }
+
+        @Test
+        @DisplayName("NaN sorts after all finite values")
+        void nanOrder() {
+            List<Double> input = List.of(3.0, Double.NaN, 1.0, Double.NaN, 2.0);
+            int[] idx = SortUtils.argsort(input, Double::compare);
+            // finite values first: 1.0(idx=2), 2.0(idx=4), 3.0(idx=0)
+            // then NaN: NaN(idx=1), NaN(idx=3) — stability preserves order
+            assertArrayEquals(new int[]{2, 4, 0, 1, 3}, idx);
+        }
+    }
+
+    @Nested
+    @DisplayName("input invariants")
+    class InputInvariants {
+
+        @Test
+        @DisplayName("the list itself is not modified")
+        void listNotModified() {
+            List<Integer> input = new ArrayList<>(List.of(3, 1, 2));
+            SortUtils.argsort(input, Integer::compare);
+            assertEquals(List.of(3, 1, 2), input);
+        }
+
+        @Test
+        @DisplayName("successive calls return independent arrays")
+        void resultsAreIndependent() {
+            List<Integer> input = List.of(3, 1, 2);
+            int[] a = SortUtils.argsort(input, Integer::compare);
+            int[] b = SortUtils.argsort(input, Integer::compare);
+            assertNotSame(a, b);
+            assertArrayEquals(a, b);
+
+            a[0] = 99;
+            assertNotEquals(a[0], b[0]);
+        }
+
+        @Test
+        @DisplayName("returned array has length equal to list size")
+        void lengthMatches() {
+            for (int n = 0; n <= 10; n++) {
+                List<Integer> input = new ArrayList<>();
+                for (int i = 0; i < n; i++) {
+                    input.add(n - i);
+                }
+                assertEquals(n, SortUtils.argsort(input, Integer::compare).length);
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("argument validation")
+    class ArgumentValidation {
+
+        @Test
+        @DisplayName("null list rejected")
+        void nullList() {
+            assertThrows(NullPointerException.class,
+                    () -> SortUtils.argsort((List<Integer>) null, Integer::compare));
+        }
+
+        @Test
+        @DisplayName("null comparator rejected")
+        void nullComparator() {
+            assertThrows(NullPointerException.class,
+                    () -> SortUtils.argsort(List.of(1, 2), null));
+        }
+
+        @Test
+        @DisplayName("null element without null-tolerant comparator")
+        void nullElementRejected() {
+            List<String> input = Arrays.asList("a", null);
+            assertThrows(NullPointerException.class,
+                    () -> SortUtils.argsort(input, String::compareTo));
+        }
+    }
+
+    @Nested
+    @DisplayName("large input")
+    class LargeInput {
+
+        @Test
+        @DisplayName("100k elements sort correctly")
+        void hundredThousand() {
+            int n = 100_000;
+            List<Integer> input = new ArrayList<>(n);
+            // Deterministic pseudo-shuffle: reverse modulo
+            for (int i = 0; i < n; i++) {
+                input.add((i * 7919) % n);
+            }
+
+            int[] idx = SortUtils.argsort(input, Integer::compare);
+            assertEquals(n, idx.length);
+
+            for (int i = 1; i < n; i++) {
+                assertTrue(input.get(idx[i - 1]) <= input.get(idx[i]),
+                        "not sorted at position " + i);
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("cross-check with reference sort")
+    class CrossCheck {
+
+        @Test
+        @DisplayName("matches a stable reference sort over random inputs")
+        void crossCheck() {
+            RandomGenerator rng = RandomGeneratorFactory
+                    .of("L32X64MixRandom").create(42L);
+
+            for (int trial = 0; trial < 50; trial++) {
+                int n = rng.nextInt(50);
+                List<Integer> input = new ArrayList<>(n);
+                for (int i = 0; i < n; i++) {
+                    input.add(rng.nextInt(10));   // small range -> many ties
+                }
+
+                int[] actual = SortUtils.argsort(input, Integer::compare);
+                int[] expected = referenceArgsortStable(input);
+                assertArrayEquals(expected, actual,
+                        "mismatch for input " + input);
+            }
+        }
+
+        /**
+         * Reference implementation: stable by construction (sorts index pairs by value, then by original index).
+         */
+        private static int[] referenceArgsortStable(List<Integer> data) {
+            Integer[] idx = new Integer[data.size()];
+            for (int i = 0; i < idx.length; i++) {
+                idx[i] = i;
+            }
+            Arrays.sort(idx, Comparator
+                    .comparingInt((Integer i) -> data.get(i))
+                    .thenComparingInt(Integer::intValue));
+            int[] out = new int[idx.length];
+            for (int i = 0; i < idx.length; i++) {
+                out[i] = idx[i];
+            }
+            return out;
+        }
+    }
 }

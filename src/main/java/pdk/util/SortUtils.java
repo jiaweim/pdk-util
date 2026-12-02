@@ -99,8 +99,8 @@ public final class SortUtils {
     }
 
     /**
-     * Returns index of the first element not less than the key (&ge;)
-     * within the range {@code [fromInclusive, toExclusive)}.
+     * Returns index of the first element not less than the key (&ge;) within the range
+     * {@code [fromInclusive, toExclusive)}.
      * <p>
      * Considering equal elements to yield the smallest possible position.
      *
@@ -215,8 +215,8 @@ public final class SortUtils {
     }
 
     /**
-     * Returns index of the first element not less than the key (&ge;)
-     * within the prefix {@code [0, range)} of the array.
+     * Returns index of the first element not less than the key (&ge;) within the prefix {@code [0, range)} of the
+     * array.
      *
      * <p>The prefix is clipped to the array length.</p>
      *
@@ -233,8 +233,7 @@ public final class SortUtils {
      *
      * @param array a sorted array
      * @param value an element to search for
-     * @param range search only within the subarray {@code [0, range)};
-     *              must be non-negative
+     * @param range search only within the subarray {@code [0, range)}; must be non-negative
      * @return index of the lower bound
      * @throws NullPointerException if {@code array} is null
      */
@@ -336,8 +335,8 @@ public final class SortUtils {
     }
 
     /**
-     * Returns the index of the first element greater than the key (&gt;)
-     * within the range {@code [fromInclusive, toExclusive)}.
+     * Returns the index of the first element greater than the key (&gt;) within the range
+     * {@code [fromInclusive, toExclusive)}.
      * <p>
      * Considering equal elements to yield the largest possible position.
      *
@@ -384,8 +383,7 @@ public final class SortUtils {
     }
 
     /**
-     * Returns index of the first element greater than the key (&gt;)
-     * within the range {@code [fromIndex, toIndex)}.
+     * Returns index of the first element greater than the key (&gt;) within the range {@code [fromIndex, toIndex)}.
      * <p>
      * Considering equal elements to yield the largest possible position.
      *
@@ -464,9 +462,8 @@ public final class SortUtils {
     }
 
     /**
-     * Returns a half-open interval {@code [lowerBound, upperBound)} that covers
-     * all elements whose values lie in the closed value range
-     * {@code [low, high]}.
+     * Returns a half-open interval {@code [lowerBound, upperBound)} that covers all elements whose values lie in the
+     * closed value range {@code [low, high]}.
      *
      * <p>More precisely:</p>
      * <ul>
@@ -485,9 +482,7 @@ public final class SortUtils {
      * @param low        the lower value
      * @param high       the larger element
      * @param <C>        element type
-     * @return index array of size 2:
-     * {@code [0] = lower bound index},
-     * {@code [1] = upper bound index}
+     * @return index array of size 2: {@code [0] = lower bound index}, {@code [1] = upper bound index}
      * @throws NullPointerException if {@code array} or {@code comparator} is null
      */
     public static <C> int[] getBound(@NonNull C[] array, @NonNull Comparator<? super C> comparator, C low, C high) {
@@ -507,9 +502,8 @@ public final class SortUtils {
     }
 
     /**
-     * Returns a half-open index interval {@code [lowerBound, upperBound)} that
-     * covers all elements in the specified range whose values lie in the closed
-     * value range {@code [low, high]}.
+     * Returns a half-open index interval {@code [lowerBound, upperBound)} that covers all elements in the specified
+     * range whose values lie in the closed value range {@code [low, high]}.
      *
      * <p>More precisely:</p>
      * <ul>
@@ -532,9 +526,7 @@ public final class SortUtils {
      * @param low           lower value (inclusive)
      * @param high          upper value (inclusive)
      * @param <C>           element type
-     * @return an int array of size 2:
-     * {@code [0] = lower bound index},
-     * {@code [1] = upper bound index}
+     * @return an int array of size 2: {@code [0] = lower bound index}, {@code [1] = upper bound index}
      * @throws NullPointerException if {@code array} or {@code comparator} is null
      */
     public static <C> int[] getBound(@NonNull C[] array, int fromInclusive, int toExclusive,
@@ -554,9 +546,8 @@ public final class SortUtils {
     }
 
     /**
-     * Returns a half-open index interval {@code [lowerBound, upperBound)} that
-     * covers all elements whose values lie in the closed value range
-     * {@code [low, high]}.
+     * Returns a half-open index interval {@code [lowerBound, upperBound)} that covers all elements whose values lie in
+     * the closed value range {@code [low, high]}.
      *
      * <p>More precisely:</p>
      * <ul>
@@ -573,9 +564,7 @@ public final class SortUtils {
      * @param array sorted array
      * @param low   lower value (inclusive)
      * @param high  upper value (inclusive)
-     * @return an int array of size 2:
-     * {@code [0] = lower bound index},
-     * {@code [1] = upper bound index}
+     * @return an int array of size 2: {@code [0] = lower bound index}, {@code [1] = upper bound index}
      * @throws NullPointerException if {@code array} is null
      */
     public static int[] getBound(double[] array, double low, double high) {
@@ -592,10 +581,8 @@ public final class SortUtils {
         return new int[]{lo, hi};
     }
 
-
     /**
-     * Returns the permutation of indices that sorts the specified array in
-     * ascending order.
+     * Returns the permutation of indices that sorts the specified array in ascending order.
      *
      * <p>The sorting is stable. If two elements have equal values, their original
      * relative order is preserved.</p>
@@ -632,8 +619,7 @@ public final class SortUtils {
     }
 
     /**
-     * Returns the permutation of indices that sorts the specified array in
-     * descending order.
+     * Returns the permutation of indices that sorts the specified array in descending order.
      *
      * <p>The sorting is stable. If two elements have equal values, their original
      * relative order is preserved.</p>
@@ -670,8 +656,7 @@ public final class SortUtils {
     }
 
     /**
-     * Returns the permutation of indices that sorts the specified array in
-     * ascending order.
+     * Returns the permutation of indices that sorts the specified array in ascending order.
      *
      * <p>The sorting is stable. If two elements have equal values, their original
      * relative order is preserved.</p>
@@ -708,8 +693,7 @@ public final class SortUtils {
     }
 
     /**
-     * Returns the permutation of indices that sorts the specified array in
-     * ascending order.
+     * Returns the permutation of indices that sorts the specified array in ascending order.
      *
      * <p>The sorting is stable. If two elements have equal values, their original
      * relative order is preserved.</p>
@@ -750,8 +734,7 @@ public final class SortUtils {
     }
 
     /**
-     * Returns the permutation of indices that sorts the specified array in
-     * descending order.
+     * Returns the permutation of indices that sorts the specified array in descending order.
      *
      * <p>The sorting is stable. If two elements have equal values, their original
      * relative order is preserved.</p>
@@ -785,8 +768,7 @@ public final class SortUtils {
     }
 
     /**
-     * Returns the permutation of indices that sorts the specified array in
-     * descending order.
+     * Returns the permutation of indices that sorts the specified array in descending order.
      *
      * <p>The sorting is stable. If two elements have equal values, their original
      * relative order is preserved.</p>
@@ -818,8 +800,7 @@ public final class SortUtils {
     }
 
     /**
-     * Returns the permutation of indices that sorts the specified array according
-     * to the given comparator.
+     * Returns the permutation of indices that sorts the specified array according to the given comparator.
      *
      * <p>The sorting is stable. If two elements are considered equal by the
      * comparator, their original relative order is preserved.</p>
@@ -837,8 +818,7 @@ public final class SortUtils {
      * @param array      input array
      * @param comparator comparator used for ordering elements
      * @return sorted index permutation
-     * @throws NullPointerException if {@code array} or {@code comparator} is
-     *                              {@code null}
+     * @throws NullPointerException if {@code array} or {@code comparator} is {@code null}
      * @since 2026-08-05⭐
      */
     public static <T> int[] argsort(T[] array, Comparator<? super T> comparator) {
@@ -864,8 +844,58 @@ public final class SortUtils {
     }
 
     /**
-     * Returns the permutation of indices that sorts the specified array according
-     * to the natural ordering of its elements.
+     * Returns the indices that would sort the specified list in ascending order according to the order induced by the
+     * specified comparator.
+     *
+     * <p>The returned array contains the integers {@code 0} through
+     * {@code data.size() - 1}, arranged so that
+     * {@code comparator.compare(data.get(result[i]), data.get(result[i + 1])) <= 0} for every adjacent pair of indices.
+     * The list itself is not modified.
+     *
+     * <p>The sort is <em>stable</em>: elements that compare equal retain
+     * their original relative order in the returned index array.
+     *
+     * <p>All elements in the list must be mutually comparable by the
+     * specified comparator; that is, {@code comparator.compare(data.get(i), data.get(j))} must not throw a
+     * {@code ClassCastException} for any pair of indices {@code i} and {@code j}. The list may contain {@code null}
+     * elements if and only if the comparator accepts {@code null} arguments.
+     *
+     * <p>Each comparison performed by this method reads the two elements
+     * being compared from the list. For a list with constant-time random access the method runs in O(n log n); for a
+     * list with linear-time random access (such as {@link java.util.LinkedList}) it runs in O(n² log n). Prefer a
+     * random-access list when performance matters.
+     *
+     * @param data       the list whose indices are to be returned; must not be {@code null}
+     * @param comparator the comparator that defines the order of the elements; must not be {@code null}
+     * @param <T>        the type of elements in the list
+     * @return an array of indices that would sort {@code data}, of length {@code data.size()}
+     * @throws NullPointerException if {@code data} or {@code comparator} is {@code null}
+     */
+    public static <T> int[] argsort(List<T> data, Comparator<? super T> comparator) {
+        requireNonNull(data);
+        requireNonNull(comparator);
+
+        int n = data.size();
+        int[] indices = new int[n];
+        for (int i = 0; i < n; i++) {
+            indices[i] = i;
+        }
+
+        if (n < 2) {
+            return indices;
+        }
+
+        IntArrays.stableSort(
+                indices,
+                (k1, k2) -> comparator.compare(data.get(k1), data.get(k2))
+        );
+
+        return indices;
+    }
+
+    /**
+     * Returns the permutation of indices that sorts the specified array according to the natural ordering of its
+     * elements.
      *
      * @param <T>   element type implementing natural ordering
      * @param array input array
@@ -878,8 +908,8 @@ public final class SortUtils {
     }
 
     /**
-     * Returns the permutation of indices that sorts the specified array in
-     * descending order according to the given comparator.
+     * Returns the permutation of indices that sorts the specified array in descending order according to the given
+     * comparator.
      *
      * <p>The sorting is stable. If two elements are considered equal by the
      * comparator, their original relative order is preserved.</p>
@@ -892,7 +922,6 @@ public final class SortUtils {
      * @since 2026-08-05⭐
      */
     public static <T> int[] argsortDescending(T[] array, Comparator<? super T> comparator) {
-
         requireNonNull(array);
         requireNonNull(comparator);
 
