@@ -15,7 +15,7 @@ import java.util.Objects;
  */
 public class Point3D extends Point2D {
 
-    private final double z;
+    public final double z;
 
     /**
      * Create an {@link Point3D}

@@ -15,7 +15,7 @@ import java.util.Objects;
  */
 public class Point2D extends Point1D {
 
-    protected final double y;
+    public final double y;
 
     public Point2D(double x, double y) {
         super(x);

@@ -17,7 +17,7 @@ import java.util.Comparator;
  */
 public class Point1D implements Point, ICopy<Point1D>, Comparable<Point1D>, ImmutableBinary {
 
-    protected final double x;
+    public final double x;
 
     public Point1D(double x) {
         this.x = x;
