@@ -114,7 +114,6 @@ class DecimalFormatUtilsTest {
     @Test
     void testDecimal() {
         NumberFormat dec = DecimalFormatUtils.valueOf(2);
-        System.out.println(dec.format(0.001));
         assertEquals("0.00", dec.format(0.001));
     }
 

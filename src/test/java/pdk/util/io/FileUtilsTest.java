@@ -2,10 +2,8 @@ package pdk.util.io;
 
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URL;
-import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -72,7 +70,7 @@ class FileUtilsTest {
     void appendSuffix2() {
         String path = "E:\\dataset\\test.psm.tsv";
         String s = FileUtils.appendSuffix(path, ".decoy");
-        System.out.println(s);
+        assertEquals("E:\\dataset\\test.psm.decoy.tsv", s);
     }
 
     @Test

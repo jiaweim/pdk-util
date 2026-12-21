@@ -173,6 +173,8 @@ class RegressionTest {
     @ParameterizedTest
     @MethodSource("data")
     void regressionTest(TestParams params) throws Exception {
+        Linear.disableDebugOutput();
+
         log.info("Running regression test for '{}'", params);
         URL url = RegressionTest.class.getResource(params.dataset);
         Path trainingFile = FileUtils.toPath(url);
@@ -256,6 +258,8 @@ class RegressionTest {
 
     @Test
     void testOneClass(@TempDir Path tempDir) throws Exception {
+        Linear.disableDebugOutput();
+
         URL url = RegressionTest.class.getResource("splice");
         Path trainingFile = FileUtils.toPath(url);
 

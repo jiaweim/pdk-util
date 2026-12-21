@@ -18,7 +18,7 @@ class BetaBinomialTest {
     void probability() {
         BetaBinomial bb = BetaBinomial.of(20, 2, 5);
         for (int k = 0; k <= 20; k++) {
-            System.out.println(k + "\t" + DecimalFormatUtils.F6.format(bb.probability(k)));
+//            System.out.println(k + "\t" + DecimalFormatUtils.F6.format(bb.probability(k)));
         }
     }
 }

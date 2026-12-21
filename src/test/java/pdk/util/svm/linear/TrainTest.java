@@ -31,7 +31,7 @@ class TrainTest {
 
     @BeforeEach
     public void setUp() {
-        Linear.setDebugOutput(new PrintStream(byteArrayOutputStream));
+        Linear.disableDebugOutput();
         assertTrue(testModel.getNrClass() >= 2);
         assertTrue(testModel.getNrFeature() >= 10);
     }
@@ -87,6 +87,7 @@ class TrainTest {
     // "-C", "src/test/resources/iris.scale"
     @Test
     void testFindBestCOnIris() throws InvalidInputDataException, IOException {
+        Linear.disableDebugOutput();
         URL url = TrainTest.class.getResource("iris.scale");
         Path dataPath = FileUtils.toPath(url);
 
@@ -114,11 +115,6 @@ class TrainTest {
         assertEquals(0.5, searchResult.getBestC(), 0.01);
         assertEquals(0.0, searchResult.getBestP(), 0.01);
         assertEquals(3.68994, searchResult.getBestScore(), 1E-5);
-    }
-
-    @Test
-    void testFindBestCOnSpliceDataSet_L2R_L2LOSS_SVR_DUAL() {
-
     }
 
     @Test

@@ -25,11 +25,5 @@ class BreadthFirstPathsTest {
         graph.addEdge(3, 5);
 
         BreadthFirstPaths<Integer> paths = new BreadthFirstPaths<>(graph, 0);
-        System.out.println(paths.pathTo(0));
-        System.out.println(paths.pathTo(1));
-        System.out.println(paths.pathTo(2));
-        System.out.println(paths.pathTo(3));
-        System.out.println(paths.pathTo(4));
-        System.out.println(paths.pathTo(5));
     }
 }

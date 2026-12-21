@@ -103,8 +103,6 @@ class StudentTDistributionModelTest {
         for (int i = 0; i < sdDiffs.length; i++) {
             sdDiffs[i] = sds1[i] - sds2[i];
         }
-
-        System.out.println(Model.getHighestDensityInterval(sdDiffs));
-
+        Tuple2<Double, Double> hdi = Model.getHighestDensityInterval(sdDiffs);
     }
 }

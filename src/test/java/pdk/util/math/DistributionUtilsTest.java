@@ -71,11 +71,6 @@ class DistributionUtilsTest {
                 inside++;
             }
         }
-        System.out.println(4.0 * inside / n);
-    }
-
-    @Test
-    void binom() {
-
+        assertEquals(3.14, 4.0 * inside / n, 0.01);
     }
 }

@@ -3,10 +3,9 @@ package pdk.util.math;
 import org.apache.commons.numbers.combinatorics.Combinations;
 import org.junit.jupiter.api.Test;
 import pdk.util.data.Point;
-import pdk.util.data.Point1D;
 import pdk.util.data.Point2D;
 
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -68,9 +67,16 @@ class MathUtilsTest {
     @Test
     void combinations() {
         Combinations combinations = Combinations.of(6, 3);
+        List<int[]> list = new ArrayList<>();
         for (int[] combination : combinations) {
-            System.out.println(Arrays.toString(combination));
+            list.add(combination);
         }
+        assertEquals(20, list.size());
+
+        assertArrayEquals(new int[]{0, 1, 2}, list.get(0));
+        assertArrayEquals(new int[]{0, 1, 3}, list.get(1));
+        assertArrayEquals(new int[]{0, 2, 3}, list.get(2));
+        assertArrayEquals(new int[]{1, 2, 3}, list.get(3));
     }
 
     @Test

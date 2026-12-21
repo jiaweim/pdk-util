@@ -10,7 +10,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Arrays;
 
-import static org.assertj.core.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -24,8 +23,7 @@ class ArrayUtilsTest {
 
     @Test
     void concat() {
-        assertThat(ArrayUtils.concat(new double[]{1, 2, 3}, new double[]{4, 5}))
-                .isEqualTo(new double[]{1, 2, 3, 4, 5});
+        assertArrayEquals(new double[]{1, 2, 3, 4, 5}, ArrayUtils.concat(new double[]{1, 2, 3}, new double[]{4, 5}));
     }
 
     @Test
@@ -272,29 +270,22 @@ class ArrayUtilsTest {
 
     @Test
     void shuffleNullArg() {
-        assertThatThrownBy(() -> ArrayUtils.shuffle(null, 0, 0, rng(1)))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> ArrayUtils.shuffle("abs".toCharArray(), 0, 3, null))
-                .isInstanceOf(NullPointerException.class);
+        assertThrows(NullPointerException.class, () -> ArrayUtils.shuffle(null, 0, 0, rng(1)));
+        assertThrows(NullPointerException.class, () -> ArrayUtils.shuffle("abs".toCharArray(), 0, 3, null));
     }
 
     @Test
     void shuffleIntArg() {
-        assertThatThrownBy(() -> ArrayUtils.shuffle("abc".toCharArray(), -1, 3, rng(1)))
-                .isInstanceOf(IndexOutOfBoundsException.class);
-
-        assertThatThrownBy(() -> ArrayUtils.shuffle("abc".toCharArray(), 0, 4, rng(1)))
-                .isInstanceOf(IndexOutOfBoundsException.class);
-
-        assertThatThrownBy(() -> ArrayUtils.shuffle("abc".toCharArray(), 2, 1, rng(1)))
-                .isInstanceOf(IndexOutOfBoundsException.class);
+        assertThrows(IndexOutOfBoundsException.class, () -> ArrayUtils.shuffle("abc".toCharArray(), -1, 3, rng(1)));
+        assertThrows(IndexOutOfBoundsException.class, () -> ArrayUtils.shuffle("abc".toCharArray(), 0, 4, rng(1)));
+        assertThrows(IndexOutOfBoundsException.class, () -> ArrayUtils.shuffle("abc".toCharArray(), 2, 1, rng(1)));
     }
 
     @Test
     void shuffleEmptyArray() {
         char[] array = new char[0];
-        assertThatNoException().isThrownBy(() -> ArrayUtils.shuffle(array, 0, 0, rng(1)));
-        assertThat(array).isEqualTo(new char[0]);
+        assertDoesNotThrow(() -> ArrayUtils.shuffle(array, 0, 0, rng(1)));
+        assertArrayEquals(new char[0], array);
     }
 
     @Test
@@ -302,7 +293,7 @@ class ArrayUtilsTest {
         char[] array = "abcdef".toCharArray();
         char[] copy = array.clone();
         ArrayUtils.shuffle(array, 3, 3, rng(1));
-        assertThat(array).isEqualTo(copy);
+        assertArrayEquals(copy, array);
     }
 
     @Test
@@ -310,7 +301,7 @@ class ArrayUtilsTest {
         char[] array = "abcdef".toCharArray();
         char[] copy = array.clone();
         ArrayUtils.shuffle(array, 2, 3, rng(1));
-        assertThat(array).isEqualTo(copy);
+        assertArrayEquals(copy, array);
     }
 
     @Test
@@ -332,10 +323,8 @@ class ArrayUtilsTest {
                 sawNoOp = true;
             }
         }
-        assertThat(sawSwap).withFailMessage("two-element shuffle never swapped")
-                .isTrue();
-        assertThat(sawNoOp).withFailMessage("two-element shuffle always swapped")
-                .isTrue();
+        assertTrue(sawSwap, "two-element shuffle never swapped");
+        assertTrue(sawNoOp, "two-element shuffle always swapped");
     }
 
     @Test
@@ -343,10 +332,10 @@ class ArrayUtilsTest {
     void shuffleOutsideRangeUntouched() {
         char[] array = "abcdefgh".toCharArray();
         ArrayUtils.shuffle(array, 2, 6, rng(42));
-        assertThat(array[0]).isEqualTo('a');
-        assertThat(array[1]).isEqualTo('b');
-        assertThat(array[6]).isEqualTo('g');
-        assertThat(array[7]).isEqualTo('h');
+        assertEquals('a', array[0]);
+        assertEquals('b', array[1]);
+        assertEquals('g', array[6]);
+        assertEquals('h', array[7]);
     }
 
     @ParameterizedTest(name = "seed = {0}")
@@ -397,8 +386,7 @@ class ArrayUtilsTest {
         char[] b = "abcdefghij".toCharArray();
         ArrayUtils.shuffle(a, 0, a.length, rng(1));
         ArrayUtils.shuffle(b, 0, b.length, rng(2));
-        assertThat(a).withFailMessage("different seeds produced identical shuffles")
-                .isNotEqualTo(b);
+        assertNotEquals(b, a, "different seeds produced identical shuffles");
     }
 
     /**

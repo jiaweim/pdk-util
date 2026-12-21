@@ -5,6 +5,8 @@ import pdk.util.graph.UndirectedGraph;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertIterableEquals;
+
 /**
  * @author Jiawei Mao
  * @version 1.0.0
@@ -25,6 +27,6 @@ class DepthFirstPathsTest {
         graph.addEdge(3, 5);
 
         DepthFirstPaths<Integer> paths = new DepthFirstPaths<>(graph, 0);
-        System.out.println(paths.pathTo(5));
+        assertIterableEquals(List.of(0, 1, 2, 3, 5), paths.pathTo(5));
     }
 }

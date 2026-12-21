@@ -33,7 +33,6 @@ class UndirectedGraphTest {
 
         CollectListVisitor visitor = new CollectListVisitor();
         graph.dfs("A", visitor);
-        System.out.println(visitor.getList());
     }
 
     @Test
@@ -50,7 +49,6 @@ class UndirectedGraphTest {
         DepthFirstIterator<Integer> it = new DepthFirstIterator<>(graph, 1);
         while (it.hasNext()) {
             Integer node = it.next();
-            System.out.println(node);
         }
     }
 
