@@ -1,10 +1,6 @@
 package pdk.util.task;
 
-import java.util.List;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ForkJoinPool;
-import java.util.function.Consumer;
-import java.util.stream.IntStream;
 
 /**
  * Utility class for parallel processing.
@@ -30,28 +26,4 @@ public class ParallelUtils {
         return new ForkJoinPool(threads);
     }
 
-    static void main() {
-        List<Integer> numbers = IntStream.rangeClosed(1, 100).boxed().toList();
-        ForkJoinPool pool = new ForkJoinPool();
-        try {
-            pool.submit(new Runnable() {
-                @Override
-                public void run() {
-                    numbers.parallelStream().forEach(new Consumer<Integer>() {
-                        @Override
-                        public void accept(Integer integer) {
-                            System.out.println(Thread.currentThread().getName() + " processing " + integer);
-                        }
-                    });
-                }
-            }).get();
-
-        } catch (InterruptedException e) {
-            throw new RuntimeException(e);
-        } catch (ExecutionException e) {
-            throw new RuntimeException(e);
-        } finally {
-            pool.shutdown();
-        }
-    }
 }
